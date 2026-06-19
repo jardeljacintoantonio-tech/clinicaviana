@@ -1,0 +1,121 @@
+<script>
+        // 1. Base de dados de pacientes (Agendamentos existentes)
+        let dbPacientes = JSON.parse(localStorage.getItem('viana_final_db')) || [];
+
+        // 2. NOVA BASE DE DADOS: Serviços, Especialidades e Doenças Tratadas na Clínica
+        const dbClinica = [
+            // --- ESPECIALIDADES E DOENÇAS ---
+            { tipo: 'Especialidade/Doença', nome: 'Pediatria', detalhes: 'Atendimento infantil, acompanhamento de crescimento, vacinação, cólicas e febres.' },
+            { tipo: 'Especialidade/Doença', nome: 'Ginecologia e Obstetrícia', detalhes: 'Saúde da mulher, pré-natal, planeamento familiar, corrimentos e quistos.' },
+            { tipo: 'Especialidade/Doença', nome: 'Clínica Geral', detalhes: 'Consultas de rotina, check-up, tratamento de Malária, Febre Tifoide, Hipertensão e Diabetes.' },
+            { tipo: 'Especialidade/Doença', nome: 'Cardiologia', detalhes: 'Avaliação do coração, eletrocardiograma (ECG), dor no peito e palpitações.' },
+            { tipo: 'Especialidade/Doença', nome: 'Estomatologia (Dentista)', detalhes: 'Tratamento de cáries, dor de dente, limpeza dentária e extrações.' },
+            { tipo: 'Especialidade/Doença', nome: 'Tratamento de Malária (Paludismo)', detalhes: 'Diagnóstico rápido e tratamento eficaz de malária simples e grave.' },
+            { tipo: 'Especialidade/Doença', nome: 'Tratamento de Febre Tifoide', detalhes: 'Cuidados médicos e antibioterapia para infeções por Salmonella.' },
+            
+            // --- SERVIÇOS E ENFERMAGEM ---
+            { tipo: 'Serviço', nome: 'Banco de Urgência 24h', detalhes: 'Atendimento imediato para acidentes, crises de dor e episódios agudos.' },
+            { tipo: 'Serviço', nome: 'Tratamentos e Pensos', detalhes: 'Tratamento de feridas, queimaduras, remoção de pontos e ligaduras.' },
+            { tipo: 'Serviço', nome: 'Administração de Injetáveis', detalhes: 'Aplicação de medicação intramuscular e intravenosa com receita médica.' },
+            { tipo: 'Serviço', nome: 'Administração de Soroterapia', detalhes: 'Hidratação e medicação endovenosa em regime de permanência.' },
+            { tipo: 'Serviço', nome: 'Nebulizações (Aerossol)', detalhes: 'Tratamento para crises de asma, bronquite e problemas respiratórios.' },
+            { tipo: 'Serviço', nome: 'Planeamento Familiar', detalhes: 'Consultas de contraceção, colocação de implantes e aconselhamento.' },
+
+            // --- EXAMES LABORATORIAIS & DIAGNÓSTICO ---
+            { tipo: 'Exame', nome: 'Análise de Sangue (Hemograma)', detalhes: 'Controlo de anemia, infeções e contagem de plaquetas.' },
+            { tipo: 'Exame', nome: 'Gota Espessa / Teste Rápido de Malária', detalhes: 'Exame laboratorial urgente para deteção do parasita da malária.' },
+            { tipo: 'Exame', nome: 'Análise de Urina e Fezes', detalhes: 'Deteção de infeções urinárias e parasitas intestinais.' },
+            { tipo: 'Exame', nome: 'Ecografia (Ultrassonografia)', detalhes: 'Ecografias pélvicas, obstétricas (gravidez) e abdominais.' }
+        ];
+
+        // Função de controle do efeito Loader
+        function processar(callback) {
+            document.getElementById('loader').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                if(callback) callback();
+            }, 1200);
+        }
+
+        function voltar() {
+            processar(() => {
+                window.history.back();
+            });
+        }
+
+        function irPara(link) {
+            processar(() => {
+                window.location.href = link;
+            });
+        }
+
+        // --- NOVA FUNÇÃO DE PESQUISA UNIFICADA ---
+        function pesquisar() {
+            const termo = document.getElementById('searchInput').value.toLowerCase().trim();
+            const resultsDiv = document.getElementById('searchResults');
+            
+            if(termo.length < 2) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+
+            // A. Pesquisar nos serviços e doenças da Clínica
+            const resultadosClinica = dbClinica.filter(item => 
+                item.nome.toLowerCase().includes(termo) || 
+                item.detalhes.toLowerCase().includes(termo) ||
+                item.tipo.toLowerCase().includes(termo)
+            );
+
+            // B. Pesquisar nos pacientes/consultas (localStorage)
+            const resultadosPacientes = dbPacientes.filter(p => 
+                p.nome.toLowerCase().includes(termo) || 
+                p.tel.includes(termo) ||
+                (p.descricao && p.descricao.toLowerCase().includes(termo))
+            );
+
+            // C. Juntar e Renderizar os Resultados
+            let htmlResultados = '';
+
+            // Renderiza Serviços/Doenças primeiro (Destaque para o Utente)
+            if(resultadosClinica.length > 0) {
+                htmlResultados += `<div style="padding: 8px 15px; background: #e8f5e9; font-size:0.75rem; font-weight:bold; color:var(--verde-viana)">SERVIÇOS E TRATAMENTOS DISPONÍVEIS</div>`;
+                htmlResultados += resultadosClinica.map(item => `
+                    <div class="search-item" onclick="irPara('servicos.html')">
+                        <strong>${item.nome}</strong> <span style="font-size:0.7rem; background:var(--verde-viana); color:white; padding:2px 6px; border-radius:10px;">${item.tipo}</span><br>
+                        <small style="color: #555;">${item.detalhes}</small>
+                    </div>
+                `).join('');
+            }
+
+            // Renderiza Pacientes/Consultas depois (Útil para a secretaria/médicos)
+            if(resultadosPacientes.length > 0) {
+                htmlResultados += `<div style="padding: 8px 15px; background: #f5f5f5; font-size:0.75rem; font-weight:bold; color:#666">FICHAS DE PACIENTES / AGENDAMENTOS</div>`;
+                htmlResultados += resultadosPacientes.map(p => `
+                    <div class="search-item" onclick="irPara('historicos.html')">
+                        <strong>👤 ${p.nome}</strong><br>
+                        <small>Tel: ${p.tel} | Data: ${p.data}</small><br>
+                        ${p.descricao ? `<small>Motivo: ${p.descricao}</small>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            // Se não encontrou absolutamente nada
+            if(resultadosClinica.length === 0 && resultadosPacientes.length === 0) {
+                htmlResultados = '<div class="search-item" style="color:#999; text-align:center;">Nenhum serviço, doença ou paciente encontrado.</div>';
+            }
+
+            resultsDiv.innerHTML = htmlResultados;
+            resultsDiv.style.display = 'block';
+        }
+
+        // Fecha resultados ao clicar fora
+        document.addEventListener('click', function(e) {
+            if(!e.target.closest('.search-container')) {
+                document.getElementById('searchResults').style.display = 'none';
+            }
+        });
+
+        window.onload = function() {
+            console.log("Portal da Clínica de Viana carregado com sucesso.");
+        };
+    </script>
